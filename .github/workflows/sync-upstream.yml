@@ -13,7 +13,7 @@ permissions:
 jobs:
   sync-upstream:
     name: Sync upstream/master and verify build
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout ipados-port
         uses: actions/checkout@v4
@@ -81,7 +81,7 @@ jobs:
       - name: Push Merged Changes
         if: steps.sync_check.outputs.behind_count != '0' && steps.sync_check.outputs.merge_status == 'success'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           AUTH_HEADER=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}" push origin ipados-port
