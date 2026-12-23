@@ -772,10 +772,8 @@ void MainWindow::loadWindowSettings()
 	// iOS: let the platform size the window to the screen, also on rotation.
 	setWindowState(windowState() | Qt::WindowMaximized);
 #elif defined(Q_OS_ANDROID)
-	// Always show the window on the whole available area on Android
-	// Qt 5.14 adds QWidget::screen().
-	if (auto* screen = qApp->screenAt(geometry().center()))
-		resize(screen->availableGeometry().size());
+	setWindowState((windowState() & ~(Qt::WindowMinimized | Qt::WindowFullScreen))
+	               | Qt::WindowMaximized);
 #else
 	QSettings settings;
 	

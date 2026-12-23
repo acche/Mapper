@@ -9,8 +9,6 @@ build*/
 help/*.qhc
 3rd-party/*/download
 !3rd-party/*/download/README.txt
-packaging/android/Mapper
-
 # Credentials and packaging artifacts
 *.p8
 AuthKey_*.p8
@@ -20,4 +18,3 @@ AuthKey_*.p8
 *.provisionprofile
 .appstoreconnect/
 private_keys/
-
