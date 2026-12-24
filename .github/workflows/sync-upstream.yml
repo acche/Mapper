@@ -16,7 +16,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout ipados-port
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6.1.0
         with:
           ref: ipados-port
           fetch-depth: 0
@@ -79,6 +79,7 @@ jobs:
           ninja -C build Mapper_Common
 
       - name: Push Merged Changes
+        id: push_step
         if: steps.sync_check.outputs.behind_count != '0' && steps.sync_check.outputs.merge_status == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
@@ -88,10 +89,12 @@ jobs:
 
       - name: Notify on Failure
         if: failure()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         env:
           MERGE_STATUS: ${{ steps.sync_check.outputs.merge_status }}
           CONFLICTS: ${{ steps.sync_check.outputs.conflicts }}
+          BUILD_OUTCOME: ${{ steps.build_step.outcome }}
+          PUSH_OUTCOME: ${{ steps.push_step.outcome }}
         with:
           script: |
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
@@ -102,11 +105,16 @@ jobs:
                        `- **上游分支**: \`upstream/master\`\n\n`;
             
             const mergeStatus = process.env.MERGE_STATUS;
+            const pushOutcome = process.env.PUSH_OUTCOME;
             if (mergeStatus === 'conflict') {
               title = '🚨 [Merge Conflict] Upstream 与 ipados-port 存在合并冲突';
               body += `**原因**: 合并上游更新时检测到代码冲突，已自动撤销合并，未推送到远端。\n\n` +
                       `**冲突文件列表**:\n\`\`\`\n${process.env.CONFLICTS}\n\`\`\`\n\n` +
                       `**处理建议**: 请在本地执行 \`git merge upstream/master\` 解决冲突并测试后手动 push。`;
+            } else if (pushOutcome === 'failure') {
+              title = '⚠️ [Push Blocked] Upstream 合并与编译已通过，但推送被权限拦截';
+              body += `**原因**: 上游提交包含 \`.github/workflows/\` 文件改动，GitHub 默认的 \`GITHUB_TOKEN\` 无权推送工作流变更。\n\n` +
+                      `**处理建议**: 可在仓库 Settings -> Secrets -> Actions 中添加带 \`repo\` + \`workflow\` 权限的 PAT 并命名为 \`SYNC_TOKEN\`，或直接在本地合并后手动 push。`;
             } else {
               title = '🚨 [Build Error] Upstream 合并后编译验证未通过';
               body += `**原因**: 代码可顺利无冲突合并，但在编译验证步骤失败（上游可能修改了依赖项、API 签名或虚函数）。\n\n` +
